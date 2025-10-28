@@ -1,866 +1,304 @@
-# MCP MySQL Server Setup & Configuration Guide
+# MySQL Manager
 
-Complete guide for installing, configuring, and managing MCP MySQL servers in Claude Code with SSH tunnels.
+A professional Electron-based MySQL database management application with advanced features for viewing, editing, and managing multiple MySQL databases simultaneously.
 
----
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)
+![Electron](https://img.shields.io/badge/electron-38.4.0-blue.svg)
 
-## Table of Contents
+## ✨ Features
 
-1. [Prerequisites](#prerequisites)
-2. [Installation Methods](#installation-methods)
-3. [SSH Tunnel Setup](#ssh-tunnel-setup)
-4. [Configuration Types](#configuration-types)
-5. [Moving MCP Between Configurations](#moving-mcp-between-configurations)
-6. [Testing & Verification](#testing--verification)
-7. [Command Reference](#command-reference)
-8. [Troubleshooting](#troubleshooting)
+### Core Features
+- **Multi-Database Support** - Connect to multiple MySQL databases simultaneously
+- **Advanced SQL Editor** - Monaco Editor with syntax highlighting, autocomplete, and IntelliSense
+- **Data Grid** - AG Grid with inline editing, sorting, filtering, and pagination
+- **Schema Explorer** - Browse tables, views, procedures, functions, and triggers
+- **Auto-Refresh** - Automatically refresh query results at configurable intervals
+- **Dark/Light Mode** - Automatic theme switching based on system preference
 
----
+### Query Editor
+- SQL syntax highlighting and formatting
+- Table and column autocomplete
+- Execute entire query or selected text
+- Query history tracking
+- Multi-tab support (planned)
 
-## Prerequisites
+### Data Grid
+- Inline cell editing
+- Add/delete rows
+- Column filtering and sorting
+- Copy data (selected rows or all)
+- Export to JSON, CSV, XLSX
+- Virtual scrolling for large datasets
 
-### Required Software
+### Schema Explorer
+- View all tables with row counts
+- Browse table structure
+- View indexes and foreign keys
+- Context menu for common operations
+- Quick table data preview
 
-```bash
-# Check if Node.js is installed
-node --version
+## 📋 Prerequisites
 
-# Check if npm is installed
-npm --version
+Before you begin, ensure you have the following installed:
 
-# Check if Claude Code is installed
-claude --version
+- **Node.js** (v18 or higher) - [Download](https://nodejs.org/)
+- **npm** (comes with Node.js)
+- **MySQL databases** accessible via localhost or SSH tunnels
 
-# Check if Python 3 is installed (for configuration scripts)
-python3 --version
-```
+## 🚀 Quick Start
 
-### Install MCP MySQL Package
-
-```bash
-npm install -g @bulgariamitko/mcp-server-mysql-write
-```
-
-### Find Installation Path
-
-```bash
-# Find npm global path
-npm list -g @bulgariamitko/mcp-server-mysql-write
-
-# Or get global node_modules directory
-npm root -g
-```
-
----
-
-## Installation Methods
-
-### Method 1: Global Installation (Available Everywhere)
-
-Global MCP servers are accessible from **all projects and directories**.
-
-#### Step 1: Edit Claude Code Configuration
+### 1. Clone the repository
 
 ```bash
-# Open configuration file
-nano ~/.claude.json
-# OR
-code ~/.claude.json
+git clone https://github.com/bulgariamitko/mysql-manager.git
+cd mysql-manager
 ```
 
-#### Step 2: Add Global MCP Server
-
-```json
-{
-  "mcpServers": {
-    "my-database": {
-      "type": "stdio",
-      "command": "node",
-      "args": [
-        "/Users/YOUR_USERNAME/.nvm/versions/node/v22.11.0/lib/node_modules/@bulgariamitko/mcp-server-mysql-write/dist/index.js"
-      ],
-      "env": {
-        "MYSQL_HOST": "127.0.0.1",
-        "MYSQL_PORT": "3306",
-        "MYSQL_USER": "your_username",
-        "MYSQL_PASS": "your_password",
-        "MYSQL_DB": "your_database",
-        "ALLOW_INSERT_OPERATION": "true",
-        "ALLOW_UPDATE_OPERATION": "true",
-        "ALLOW_DELETE_OPERATION": "true",
-        "ALLOW_DDL_OPERATION": "true",
-        "MYSQL_DISABLE_READ_ONLY_TRANSACTIONS": "true"
-      }
-    }
-  }
-}
-```
-
-#### Step 3: Test Global Configuration
+### 2. Install dependencies
 
 ```bash
-# Check MCP server status from any directory
-claude mcp list
-
-# Should show: my-database ✓ Connected
+npm install
 ```
 
----
+### 3. Configure your databases
 
-### Method 2: Project-Specific Installation (Available in Specific Directory Only)
-
-Project-specific MCP servers only appear when working in the designated directory.
-
-**Benefits:**
-- ✅ Server only appears in specific project directory
-- ✅ Reduces clutter in global MCP server list
-- ✅ Keeps project-specific credentials isolated
-- ✅ Prevents accidental use of wrong database
-
-#### Step 1: Get Your Project Path
+Copy the example environment file:
 
 ```bash
-cd /path/to/your/project
-pwd  # Copy this exact output
+cp .env.example .env
 ```
 
-#### Step 2: Add Project-Specific Configuration
+Edit `.env` and add your database configurations:
 
-```json
-{
-  "projects": {
-    "/Users/YOUR_USERNAME/my-awesome-project": {
-      "mcpServers": {
-        "project-database": {
-          "type": "stdio",
-          "command": "node",
-          "args": [
-            "/Users/YOUR_USERNAME/.nvm/versions/node/v22.11.0/lib/node_modules/@bulgariamitko/mcp-server-mysql-write/dist/index.js"
-          ],
-          "env": {
-            "MYSQL_HOST": "127.0.0.1",
-            "MYSQL_PORT": "3306",
-            "MYSQL_USER": "project_user",
-            "MYSQL_PASS": "project_password",
-            "MYSQL_DB": "project_database",
-            "ALLOW_INSERT_OPERATION": "true",
-            "ALLOW_UPDATE_OPERATION": "true",
-            "ALLOW_DELETE_OPERATION": "true",
-            "ALLOW_DDL_OPERATION": "true",
-            "MYSQL_DISABLE_READ_ONLY_TRANSACTIONS": "true"
-          }
-        }
-      }
-    }
-  }
-}
+```env
+# Database 1
+DB1_NAME=Production
+DB1_HOST=127.0.0.1
+DB1_PORT=3306
+DB1_USER=your_username
+DB1_PASSWORD=your_password
+DB1_DATABASE=your_database
+
+# Database 2
+DB2_NAME=Staging
+DB2_HOST=127.0.0.1
+DB2_PORT=3307
+DB2_USER=your_username
+DB2_PASSWORD=your_password
+DB2_DATABASE=your_database
+
+# Add more databases (DB3, DB4, etc.) as needed
 ```
 
-#### Step 3: Test Project-Specific Configuration
+**⚠️ Important:** If your password contains special characters (like `#`, `$`, `&`, `*`, `(`, `)`, `[`, `]`, `{`, `}`, etc.), wrap it in double quotes:
+
+```env
+DB1_PASSWORD="my}P@ss#word!"
+```
+
+See `.env.example` for a complete list of special characters that require quoting.
+
+### 4. Run the application
 
 ```bash
-# Outside project directory
-cd ~
-claude mcp list
-# Should show: No project-specific servers
-
-# Inside project directory
-cd ~/my-awesome-project
-claude mcp list
-# Should show: project-database ✓ Connected
+npm run dev
 ```
 
----
+The application will:
+1. Start the Vite development server
+2. Launch the Electron application
+3. Test database connections
+4. Open DevTools automatically
 
-## SSH Tunnel Setup
+## 🔧 Configuration
 
-For connecting to remote MySQL databases securely.
+### Database Configuration
 
-### Basic SSH Tunnel
+The application supports up to 10 databases (DB1 through DB10). Each database requires:
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DB{N}_NAME` | Yes | - | Display name for database |
+| `DB{N}_HOST` | No | 127.0.0.1 | Database host |
+| `DB{N}_PORT` | No | 3306 | Database port |
+| `DB{N}_USER` | No | root | MySQL username |
+| `DB{N}_PASSWORD` | No | (empty) | MySQL password |
+| `DB{N}_DATABASE` | No | Same as NAME | Database name |
+
+**Note:** `{N}` can be 1 through 10 (DB1, DB2, DB3, etc.)
+
+### SSH Tunnels
+
+If your databases are remote, set up SSH tunnels first:
 
 ```bash
-# Start SSH tunnel in foreground
-ssh -L LOCAL_PORT:localhost:3306 username@remote-server.com
+# Create SSH tunnel
+ssh -L 3307:localhost:3306 user@remote-server.com
 
-# Example with custom port
-ssh -L 3308:localhost:3306 user@myserver.com
-
-# Background SSH tunnel (recommended)
-ssh -L 3308:localhost:3306 -f -N user@myserver.com
+# Or run in background
+ssh -L 3307:localhost:3306 -f -N user@remote-server.com
 ```
 
-### Test SSH Tunnel
+Then configure your .env to use the tunnel port:
+
+```env
+DB1_PORT=3307
+```
+
+## 📦 Building for Production
+
+### Build for current platform
 
 ```bash
-# Check if tunnel is active
-netstat -an | grep 3308
-
-# Or check with lsof
-lsof -i :3308
-
-# Test MySQL connection through tunnel
-mysql -h 127.0.0.1 -P 3308 -u username -p
+npm run build
 ```
 
-### Update MCP Configuration for SSH Tunnel
+This creates:
+- Optimized React bundle in `dist/`
+- Packaged Electron app in `release/`
 
-```json
-{
-  "env": {
-    "MYSQL_HOST": "127.0.0.1",
-    "MYSQL_PORT": "3308",  // ← Your SSH tunnel port
-    "MYSQL_USER": "username",
-    "MYSQL_PASS": "password",
-    "MYSQL_DB": "database_name"
-  }
-}
-```
-
-### Automated Tunnel Management
-
-For this project, SSH tunnels and menu bar app are managed by a single script:
+### Build for macOS only
 
 ```bash
-# Initialize everything (tunnels + menu app) - RECOMMENDED
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh init
-
-# Check status of tunnels and menu app
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh status
-
-# Start all tunnels only
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh start
-
-# Stop everything
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh shutdown
-
-# Restart tunnels
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh restart
-
-# Start menu bar app only
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh menu start
-
-# Show all commands
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh help
+npm run build:mac
 ```
 
----
+Creates a `.dmg` installer and `.app` bundle for macOS.
 
-## Configuration Types
+## 🛠️ Development
 
-### Understanding Configuration Structure
+### Project Structure
 
-Claude Code stores MCP configurations in `~/.claude.json` with two types:
-
-#### 1. Global Configuration
-Available in **all projects** and directories.
-
-```json
-{
-  "mcpServers": {
-    "chrome-devtools": { ... },
-    "global-mysql": { ... }
-  }
-}
+```
+mysql-manager/
+├── src/
+│   ├── main/                 # Electron main process
+│   │   ├── index.js         # Main entry point
+│   │   ├── preload.js       # Preload script
+│   │   └── database/        # Database logic
+│   │       ├── connection-pool.js
+│   │       └── query-executor.js
+│   ├── renderer/            # React UI
+│   │   ├── App.jsx         # Main app component
+│   │   ├── components/     # React components
+│   │   └── index.jsx       # React entry point
+│   └── shared/             # Shared code
+│       └── database-config.js
+├── .env                    # Database credentials (gitignored)
+├── .env.example           # Example configuration
+├── package.json
+└── vite.config.js
 ```
 
-#### 2. Project-Specific Configuration
-Available **only in specific directories**.
+### Available Scripts
 
-```json
-{
-  "projects": {
-    "/Users/username/project1": {
-      "mcpServers": {
-        "project1-db": { ... }
-      }
-    },
-    "/Users/username/project2": {
-      "mcpServers": {
-        "project2-db": { ... }
-      }
-    }
-  }
-}
-```
+- `npm run dev` - Start in development mode
+- `npm run build` - Build for production
+- `npm run build:mac` - Build macOS installer
+- `npm start` - Start production build
 
----
+## 🐛 Troubleshooting
 
-## Moving MCP Between Configurations
+### Database Connection Issues
 
-### Always Backup First!
+**Problem:** ❌ Connection failed errors
 
-```bash
-cp ~/.claude.json ~/.claude.json.backup_$(date +%Y%m%d_%H%M%S)
-```
+**Solutions:**
 
-### Check Current Configuration
+1. Verify SSH tunnels are running (if using remote databases):
+   ```bash
+   lsof -i :3307  # Check if port is in use
+   ```
 
-```bash
-python3 << 'EOF'
-import json
-import os
+2. Test database connection manually:
+   ```bash
+   mysql -h 127.0.0.1 -P 3307 -u your_user -p
+   ```
 
-config_path = os.path.expanduser('~/.claude.json')
-with open(config_path, 'r') as f:
-    config = json.load(f)
+3. Check `.env` file for typos in credentials
 
-# Check global mcpServers
-print("=== GLOBAL MCP SERVERS ===")
-if 'mcpServers' in config:
-    for server_name in config['mcpServers'].keys():
-        print(f"  ✓ {server_name}")
-else:
-    print("  (none)")
+4. Ensure passwords with special characters are quoted
 
-# Check project-specific MCP servers
-print("\n=== PROJECT-SPECIFIC MCP SERVERS ===")
-if 'projects' in config:
-    for project_path, project_config in config['projects'].items():
-        if 'mcpServers' in project_config and project_config['mcpServers']:
-            print(f"\n📁 {project_path}")
-            for server_name in project_config['mcpServers'].keys():
-                print(f"    ✓ {server_name}")
-EOF
-```
+### App Won't Start
 
-### Move from Global to Project-Specific
+**Problem:** Electron app doesn't launch
 
-```bash
-python3 << 'EOF'
-import json
-import os
+**Solutions:**
 
-# Configuration
-MCP_NAME = 'firebase'  # Change this to your MCP server name
-TARGET_PROJECT = '/Users/username/path/to/project'  # Change to your project path
+1. Clear node_modules and reinstall:
+   ```bash
+   rm -rf node_modules package-lock.json
+   npm install
+   ```
 
-# Read config
-config_path = os.path.expanduser('~/.claude.json')
-with open(config_path, 'r') as f:
-    config = json.load(f)
+2. Check Node.js version:
+   ```bash
+   node --version  # Should be v18+
+   ```
 
-# Get the MCP config from global
-mcp_config = None
-if 'mcpServers' in config and MCP_NAME in config['mcpServers']:
-    mcp_config = config['mcpServers'][MCP_NAME]
-    print(f"✓ Found {MCP_NAME} in global config")
-else:
-    print(f"✗ {MCP_NAME} not found in global config")
-    exit(1)
+3. Look for errors in terminal output
 
-# Remove from global
-del config['mcpServers'][MCP_NAME]
-print(f"✓ Removed {MCP_NAME} from global config")
+### Port Already in Use
 
-# Create project entry if needed
-if 'projects' not in config:
-    config['projects'] = {}
-if TARGET_PROJECT not in config['projects']:
-    config['projects'][TARGET_PROJECT] = {}
-if 'mcpServers' not in config['projects'][TARGET_PROJECT]:
-    config['projects'][TARGET_PROJECT]['mcpServers'] = {}
+**Problem:** `Error: listen EADDRINUSE: address already in use :::5173`
 
-# Add to project
-config['projects'][TARGET_PROJECT]['mcpServers'][MCP_NAME] = mcp_config
-print(f"✓ Added {MCP_NAME} to {TARGET_PROJECT}")
+**Solutions:**
 
-# Write back
-with open(config_path, 'w') as f:
-    json.dump(config, f, indent=2)
+1. Kill the process using port 5173:
+   ```bash
+   lsof -ti:5173 | xargs kill -9
+   ```
 
-print("\n✅ Done! Restart Claude Code to apply changes.")
-EOF
-```
+2. Or change the Vite port in `vite.config.js`
 
-### Move from Project-Specific to Global
+## 🔐 Security Best Practices
 
-```bash
-python3 << 'EOF'
-import json
-import os
+1. **Never commit `.env` files** - Always use `.env.example` for documentation
+2. **Use SSH tunnels** for remote database access instead of exposing ports
+3. **Rotate credentials regularly** - Especially for production databases
+4. **Limit database permissions** - Create read-only users when possible
+5. **Use strong passwords** - Minimum 16 characters with mixed case, numbers, and symbols
 
-# Configuration
-MCP_NAME = 'custom-mcp'  # Change this to your MCP server name
-SOURCE_PROJECT = '/Users/username/path/to/project'  # Change to source project path
+## 🤝 Contributing
 
-# Read config
-config_path = os.path.expanduser('~/.claude.json')
-with open(config_path, 'r') as f:
-    config = json.load(f)
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-# Get the MCP config from project
-mcp_config = None
-if 'projects' in config and SOURCE_PROJECT in config['projects']:
-    if 'mcpServers' in config['projects'][SOURCE_PROJECT]:
-        if MCP_NAME in config['projects'][SOURCE_PROJECT]['mcpServers']:
-            mcp_config = config['projects'][SOURCE_PROJECT]['mcpServers'][MCP_NAME]
-            print(f"✓ Found {MCP_NAME} in {SOURCE_PROJECT}")
-        else:
-            print(f"✗ {MCP_NAME} not found in project")
-            exit(1)
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-if not mcp_config:
-    print(f"✗ Project or MCP not found")
-    exit(1)
+## 📄 License
 
-# Remove from project
-del config['projects'][SOURCE_PROJECT]['mcpServers'][MCP_NAME]
-print(f"✓ Removed {MCP_NAME} from project config")
+This project is licensed under the MIT License.
 
-# Add to global
-if 'mcpServers' not in config:
-    config['mcpServers'] = {}
-config['mcpServers'][MCP_NAME] = mcp_config
-print(f"✓ Added {MCP_NAME} to global config")
-
-# Write back
-with open(config_path, 'w') as f:
-    json.dump(config, f, indent=2)
-
-print("\n✅ Done! Restart Claude Code to apply changes.")
-EOF
-```
-
-### Copy MCP to Multiple Projects
-
-```bash
-python3 << 'EOF'
-import json
-import os
-
-# Configuration
-MCP_NAME = 'shared-mcp'
-SOURCE_PROJECT = None  # None for global, or project path
-TARGET_PROJECTS = [
-    '/Users/username/project1',
-    '/Users/username/project2',
-    '/Users/username/project3'
-]
-
-# Read config
-config_path = os.path.expanduser('~/.claude.json')
-with open(config_path, 'r') as f:
-    config = json.load(f)
-
-# Get MCP config
-mcp_config = None
-if SOURCE_PROJECT is None:
-    # Copy from global
-    if 'mcpServers' in config and MCP_NAME in config['mcpServers']:
-        mcp_config = config['mcpServers'][MCP_NAME]
-        print(f"✓ Found {MCP_NAME} in global config")
-else:
-    # Copy from project
-    if 'projects' in config and SOURCE_PROJECT in config['projects']:
-        if 'mcpServers' in config['projects'][SOURCE_PROJECT]:
-            if MCP_NAME in config['projects'][SOURCE_PROJECT]['mcpServers']:
-                mcp_config = config['projects'][SOURCE_PROJECT]['mcpServers'][MCP_NAME]
-                print(f"✓ Found {MCP_NAME} in {SOURCE_PROJECT}")
-
-if not mcp_config:
-    print(f"✗ {MCP_NAME} not found")
-    exit(1)
-
-# Add to all target projects
-if 'projects' not in config:
-    config['projects'] = {}
-
-for project_path in TARGET_PROJECTS:
-    if project_path not in config['projects']:
-        config['projects'][project_path] = {}
-    if 'mcpServers' not in config['projects'][project_path]:
-        config['projects'][project_path]['mcpServers'] = {}
-
-    config['projects'][project_path]['mcpServers'][MCP_NAME] = mcp_config
-    print(f"✓ Added {MCP_NAME} to {project_path}")
-
-# Write back
-with open(config_path, 'w') as f:
-    json.dump(config, f, indent=2)
-
-print("\n✅ Done! Restart Claude Code to apply changes.")
-EOF
-```
-
----
-
-## Testing & Verification
-
-### Basic Connection Tests
-
-```bash
-# List all MCP servers
-claude mcp list
-
-# Test from different directories
-cd ~/project1 && claude mcp list
-cd ~/project2 && claude mcp list
-cd ~ && claude mcp list
-
-# Check MCP server logs
-tail -f ~/.claude/logs/claude.log
-```
-
-### Database Connection Tests
-
-```bash
-# Test direct MySQL connection
-mysql -h 127.0.0.1 -P 3306 -u username -p database_name
-
-# Test SSH tunnel connection
-mysql -h 127.0.0.1 -P 3308 -u username -p database_name
-
-# Check if port is listening
-lsof -i :3306
-lsof -i :3308
-```
-
-### Advanced Testing
-
-```bash
-# Test MCP server directly (for debugging)
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | node /path/to/mcp-server-mysql-write/dist/index.js
-
-# Check npm package installation
-npm list -g @bulgariamitko/mcp-server-mysql-write
-
-# Verify Node.js can find the package
-node -e "console.log(require.resolve('@bulgariamitko/mcp-server-mysql-write'))"
-```
-
----
-
-## Command Reference
-
-### Configuration Management
-
-```bash
-# Backup config with timestamp
-cp ~/.claude.json ~/.claude.json.backup_$(date +%Y%m%d_%H%M%S)
-
-# Restore from backup
-cp ~/.claude.json.backup_YYYYMMDD_HHMMSS ~/.claude.json
-
-# Validate JSON syntax
-python3 -m json.tool ~/.claude.json > /dev/null && echo "Valid JSON" || echo "Invalid JSON"
-
-# Pretty print config
-python3 -m json.tool ~/.claude.json | less
-
-# Edit config
-code ~/.claude.json
-# or
-nano ~/.claude.json
-```
-
-### Master Control Script Commands
-
-```bash
-# Show all available commands
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh help
-
-# Initialize (start tunnels + menu app) - USE THIS!
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh init
-
-# Check status
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh status
-
-# SSH Tunnel Commands
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh start          # Start all tunnels
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh start nima    # Start specific tunnel
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh stop          # Stop all tunnels
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh stop nima     # Stop specific tunnel
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh restart       # Restart all tunnels
-
-# Menu Bar App Commands
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh menu start    # Start menu app
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh menu stop     # Stop menu app
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh menu restart  # Restart menu app
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh menu status   # Check menu app
-
-# Combined Commands
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh shutdown      # Stop everything
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh reboot        # Restart everything
-~/Dropbox/others/mcp-tunnels/mcp-tunnels.sh cleanup       # Clean stuck ports
-```
-
-### MCP Server Status
-
-```bash
-# List all available MCP servers
-claude mcp list
-
-# View MCP server logs
-tail -f ~/.claude/logs/claude.log
-tail -f ~/.claude/logs/mcp-*.log
-```
-
----
-
-## Troubleshooting
-
-### Problem: Changes don't take effect
-
-**Solution:** Restart Claude Code completely:
-
-```bash
-# Kill all Claude processes
-pkill -f claude
-
-# Start Claude again
-claude
-```
-
-### Problem: "Project not found" error
-
-**Solution:** Make sure you're using the exact path:
-
-```bash
-cd /your/project
-pwd  # Copy this exact output
-```
-
-### Problem: MCP shows as "Disconnected"
-
-**Solution:**
-
-1. Verify the MCP configuration is valid JSON
-2. Check if the MCP package is installed: `npm list -g @bulgariamitko/mcp-server-mysql-write`
-3. Verify paths in configuration match your system
-4. Check database is running and accessible
-5. Test SSH tunnel is active (if using remote DB)
-
-### Problem: SSH Tunnel not working
-
-**Solution:**
-
-```bash
-# Check if tunnel process is running
-ps aux | grep ssh | grep 3307  # Replace with your port
-
-# Kill existing tunnels
-pkill -f "ssh.*-L.*3307"  # Replace with your port
-
-# Restart tunnel
-~/Dropbox/others/mcp-tunnels/manage_ssh_tunnels.sh restart
-
-# Test connection
-mysql -h 127.0.0.1 -P 3307 -u username -p
-```
-
-### Problem: Accidentally broke the config
-
-**Solution:** Restore from backup:
-
-```bash
-cp ~/.claude.json.backup ~/.claude.json
-```
-
-Or fix JSON syntax errors:
-
-```bash
-python3 -m json.tool ~/.claude.json > ~/.claude.json.fixed
-mv ~/.claude.json.fixed ~/.claude.json
-```
-
-### Problem: Port already in use
-
-**Solution:**
-
-```bash
-# Find what's using the port
-lsof -i :3307  # Replace with your port
-
-# Kill the process
-kill -9 <PID>  # Use PID from lsof output
-
-# Or use the tunnel management script
-~/Dropbox/others/mcp-tunnels/manage_ssh_tunnels.sh restart
-```
-
----
-
-## Configuration Templates
-
-### Template 1: Local MySQL Database
-
-```json
-{
-  "mcpServers": {
-    "local-mysql": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["/path/to/mcp-server-mysql-write/dist/index.js"],
-      "env": {
-        "MYSQL_HOST": "127.0.0.1",
-        "MYSQL_PORT": "3306",
-        "MYSQL_USER": "root",
-        "MYSQL_PASS": "password",
-        "MYSQL_DB": "my_app_db",
-        "ALLOW_INSERT_OPERATION": "true",
-        "ALLOW_UPDATE_OPERATION": "true",
-        "ALLOW_DELETE_OPERATION": "true",
-        "ALLOW_DDL_OPERATION": "true",
-        "MYSQL_DISABLE_READ_ONLY_TRANSACTIONS": "true"
-      }
-    }
-  }
-}
-```
-
-### Template 2: Remote Database via SSH (Read-Only)
-
-```json
-{
-  "mcpServers": {
-    "production-db": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["/path/to/mcp-server-mysql-write/dist/index.js"],
-      "env": {
-        "MYSQL_HOST": "127.0.0.1",
-        "MYSQL_PORT": "3308",
-        "MYSQL_USER": "app_user",
-        "MYSQL_PASS": "secure_password",
-        "MYSQL_DB": "production_db",
-        "ALLOW_INSERT_OPERATION": "false",
-        "ALLOW_UPDATE_OPERATION": "false",
-        "ALLOW_DELETE_OPERATION": "false",
-        "ALLOW_DDL_OPERATION": "false",
-        "MYSQL_DISABLE_READ_ONLY_TRANSACTIONS": "true"
-      }
-    }
-  }
-}
-```
-
-### Template 3: Multiple Project Setup
-
-```json
-{
-  "projects": {
-    "/Users/username/ecommerce-app": {
-      "mcpServers": {
-        "ecommerce-db": {
-          "type": "stdio",
-          "command": "node",
-          "args": ["/path/to/mcp-server-mysql-write/dist/index.js"],
-          "env": {
-            "MYSQL_HOST": "127.0.0.1",
-            "MYSQL_PORT": "3306",
-            "MYSQL_USER": "ecommerce_user",
-            "MYSQL_PASS": "ecommerce_pass",
-            "MYSQL_DB": "ecommerce_db"
-          }
-        }
-      }
-    },
-    "/Users/username/blog-app": {
-      "mcpServers": {
-        "blog-db": {
-          "type": "stdio",
-          "command": "node",
-          "args": ["/path/to/mcp-server-mysql-write/dist/index.js"],
-          "env": {
-            "MYSQL_HOST": "127.0.0.1",
-            "MYSQL_PORT": "3307",
-            "MYSQL_USER": "blog_user",
-            "MYSQL_PASS": "blog_pass",
-            "MYSQL_DB": "blog_db"
-          }
-        }
-      }
-    }
-  }
-}
-```
-
----
-
-## Best Practices
-
-1. **Always backup before editing** - One wrong character can break the entire config
-2. **Use exact paths** - Get them with `pwd`, don't type manually
-3. **Test after changes** - Use `claude mcp list` in different directories
-4. **Restart Claude Code** - Changes don't apply until restart
-5. **Keep global minimal** - Only put truly universal tools in global config
-6. **Document your setup** - Keep notes on which MCPs go where and why
-7. **Use read-only for production** - Set `ALLOW_*_OPERATION` to `false` for prod databases
-8. **Secure credentials** - Never commit `~/.claude.json` to version control
-
----
-
-## File Locations
-
-### Configuration Files
-```
-~/.claude.json                    # Main Claude Code configuration
-~/.claude/logs/claude.log         # Claude Code logs
-~/.claude/logs/mcp-*.log          # MCP server specific logs
-~/.claude/settings.json           # Claude Code hooks and settings
-```
-
-### Package Locations (typical)
-```
-/Users/username/.nvm/versions/node/v22.11.0/lib/node_modules/
-/usr/local/lib/node_modules/
-~/.npm-global/lib/node_modules/
-```
-
-### Find Your Exact Paths
-```bash
-# Node path
-which node
-
-# npm path
-which npm
-
-# npm global packages
-npm root -g
-
-# MCP package path
-npm list -g @bulgariamitko/mcp-server-mysql-write
-```
-
----
-
-## Port Allocation
-
-Current SSH tunnels in use:
-- **3307**: NIMA database
-- **3308**: IZDAVAM database
-- **3309**: NUFC database
-- **3310**: STUDIA database
-- **3311**: RELEASE database
-- **3312**: KULTURNOMIE database
-- **3313**: THEATER_MANAGEMENT database
-
-Next available port: **3314**
-
----
-
-## Additional Resources
-
-- [Claude Code Documentation](https://docs.claude.com/en/docs/claude-code)
-- [Claude Code MCP Documentation](https://docs.anthropic.com/en/docs/claude-code/mcp)
-- [Model Context Protocol](https://modelcontextprotocol.io/)
-- [Available MCP Servers](https://github.com/anthropics/anthropic-mcp-servers)
-- [MCP MySQL Server Package](https://github.com/bulgariamitko/mcp-server-mysql-write)
-
----
-
-## Support
+## 🆘 Support
 
 If you encounter issues:
-1. Check the JSON syntax is valid
-2. Verify paths are exact (use `pwd`)
-3. Restart Claude Code completely
-4. Check MCP package is installed
-5. Review Claude Code logs: `~/.claude/logs/claude.log`
-6. Test SSH tunnels are active
-7. Verify database credentials and connectivity
+
+1. Check the [Troubleshooting](#-troubleshooting) section
+2. Search [existing issues](https://github.com/bulgariamitko/mysql-manager/issues)
+3. Create a new issue with:
+   - Environment details (OS, Node version)
+   - Error messages
+   - Steps to reproduce
+
+## 📚 Documentation
+
+For detailed setup instructions, see [SETUP.md](SETUP.md).
+
+## ⭐ Show Your Support
+
+Give a ⭐️ if this project helped you!
 
 ---
 
-**Author**: @dimitarklaturov
-**Repository**: `~/Dropbox/others/mcp-tunnels/`
+**Built with:**
+- [Electron](https://www.electronjs.org/) - Desktop application framework
+- [React](https://reactjs.org/) - UI framework
+- [Vite](https://vitejs.dev/) - Build tool
+- [Monaco Editor](https://microsoft.github.io/monaco-editor/) - Code editor
+- [AG Grid](https://www.ag-grid.com/) - Data grid
+- [MySQL2](https://github.com/sidorares/node-mysql2) - MySQL client
