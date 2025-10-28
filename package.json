@@ -1,0 +1,67 @@
+{
+  "name": "mcp-db-manager",
+  "productName": "MCP Database Manager",
+  "version": "1.0.0",
+  "description": "Professional database manager for MCP MySQL tunnels with premium features",
+  "main": "src/main/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
+    "dev:vite": "vite",
+    "dev:electron": "wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .",
+    "build": "vite build && electron-builder",
+    "build:mac": "vite build && electron-builder --mac",
+    "start": "electron ."
+  },
+  "keywords": [
+    "database",
+    "mysql",
+    "electron",
+    "mcp"
+  ],
+  "author": "MCP Tunnels",
+  "license": "MIT",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.4",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^38.4.0",
+    "electron-builder": "^26.0.12",
+    "vite": "^7.1.12",
+    "wait-on": "^9.0.1"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "ag-grid-community": "^34.3.0",
+    "ag-grid-react": "^34.3.0",
+    "dotenv": "^17.2.3",
+    "file-saver": "^2.0.5",
+    "monaco-editor": "^0.54.0",
+    "mysql2": "^3.15.3",
+    "papaparse": "^5.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sql-formatter": "^15.6.10",
+    "xlsx": "^0.18.5"
+  },
+  "build": {
+    "appId": "com.mcp.database-manager",
+    "productName": "MCP Database Manager",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "files": [
+      "dist/**/*",
+      "src/main/**/*",
+      "src/shared/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    }
+  }
+}
