@@ -4,6 +4,7 @@ const { databases } = require('../../shared/database-config');
 class ConnectionPool {
   constructor() {
     this.pools = {};
+    this.databaseConfig = databases;
     this.initializePools();
   }
 
@@ -57,7 +58,14 @@ class ConnectionPool {
   async getConnectionStatus() {
     const status = {};
     for (const dbKey of Object.keys(databases)) {
-      status[dbKey] = await this.testConnection(dbKey);
+      const testResult = await this.testConnection(dbKey);
+      status[dbKey] = {
+        ...testResult,
+        name: databases[dbKey].name,
+        port: databases[dbKey].port,
+        host: databases[dbKey].host,
+        database: databases[dbKey].database
+      };
     }
     return status;
   }
